@@ -10,28 +10,6 @@ export type Message =
   | { role: "tool"; tool_name: string; content: string }
   | { role: "assistant"; content: string; thinking?: string; tool_calls?: ToolCall[] };
 
-export type ObjectSchema = {
-  type: "object";
-  properties: Record<string, ArgumentSchema>;
-  required: string[];
-  additionalProperties?: false;
-};
-
-export type ArgumentSchema =
-  | ObjectSchema
-  | { type: "string" | ["string", "null"]; enum?: string[] }
-  | { type: "integer" }
-  | { type: "array"; items: ArgumentSchema; maxItems: number };
-
-export type Tool = {
-  type: "function";
-  function: {
-    name: string;
-    description: string;
-    parameters: ObjectSchema;
-  };
-};
-
 type ChatResponse = {
   message: Extract<Message, { role: "assistant" }>;
   prompt_eval_count?: number;
@@ -53,12 +31,12 @@ export async function ollama<T>(path: `/api/${string}`, body?: object, signal = 
 
 export const modelOptions = { temperature: 0, num_ctx: 4096, num_gpu: 0 };
 
-export async function chat(model: string, messages: Message[], tools?: Tool[],
+export async function chat(model: string, messages: Message[],
   { signal, maxOutputTokens = 128, format, think = false }: { signal?: AbortSignal; maxOutputTokens?: number; format?: object; think?: boolean } = {},
 ) {
   const started = performance.now();
   const response = await ollama<ChatResponse>("/api/chat", {
-    model, messages, tools, format, stream: false, think,
+    model, messages, format, stream: false, think,
     options: { ...modelOptions, num_predict: maxOutputTokens },
   }, signal);
   const { message } = response;

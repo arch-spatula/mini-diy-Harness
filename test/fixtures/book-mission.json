@@ -1,5 +1,0 @@
-{
-  "maxListPrice": 30000,
-  "limit": 2,
-  "expectedIds": ["B02", "B04"]
-}

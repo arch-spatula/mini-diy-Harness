@@ -1,4 +1,4 @@
-import { verifyBooks } from "./book-agent.ts";
+import { verifyBooks } from "./verify.ts";
 import { withBookstore, type ObservedBook } from "./bookstore.ts";
 import { limits } from "./limits.ts";
 import { chat } from "./model.ts";
@@ -37,7 +37,7 @@ export async function runDemo(store: Store, signal: AbortSignal, ask = chat) {
       : "Open the local bookstore and read the list.";
     const { message } = await ask("qwen3:0.6b", [{
       role: "user", content: `${prompt} Call ${tool} now. ${feedback} Return one JSON object with "name" and "arguments".`,
-    }], undefined, { format, signal, think: submitting, maxOutputTokens: submitting ? 768 : 128 });
+    }], { format, signal, think: submitting, maxOutputTokens: submitting ? 768 : 128 });
 
     signal.throwIfAborted();
     const call = JSON.parse(message.content);
@@ -74,7 +74,7 @@ export async function runDemo(store: Store, signal: AbortSignal, ask = chat) {
 
 if (import.meta.main) {
   const signal = AbortSignal.timeout(limits.runMs);
-  const books = await withBookstore(store => runDemo(store, signal), signal, "catalog", true);
+  const books = await withBookstore(store => runDemo(store, signal), signal, true);
   console.table(books);
   console.log(await writeResult(books, "out", "books.json"));
 }

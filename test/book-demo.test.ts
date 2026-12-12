@@ -27,3 +27,11 @@ test("demo rejects unknown tools, extra arguments and out-of-order calls", async
   }
   assert.deepEqual(await runDemo(store, AbortSignal.timeout(1000), reply(open, read, submit)), [book]);
 });
+
+test("demo rejects an over-budget submission before accepting a verified selection", async () => {
+  const store = { open: async () => {}, readBooks: async () => [
+    { ...book, id: "B01", listPrice: 33000 }, book,
+  ] };
+  const wrong = { ...submit, arguments: { ids: ["B01"] } };
+  assert.deepEqual(await runDemo(store, AbortSignal.timeout(1000), reply(open, read, wrong, submit)), [book]);
+});
