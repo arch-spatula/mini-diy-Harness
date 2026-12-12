@@ -266,7 +266,7 @@
 <section class="slide content">
   <p class="eyebrow">주제 선정 이유</p>
   <h2>원래 멘탈 모델 1</h2>
-  <ul>
+  <ul data-reveal>
     <li>가드레일: hook과 지시사항으로 무언가를 못 하게 막는다</li>
     <li>tool calling: 특정 기술 도메인의 구체적인 문제를 해결할 수단이 있다</li>
     <li>모델을 런타임으로 실행한다</li>
@@ -320,7 +320,7 @@
 <section class="slide content">
   <p class="eyebrow">하네스의 구성</p>
   <h2>6가지 구성요소</h2>
-  <div class="grid6">
+  <div class="grid6" data-reveal>
     <div><p class="n">01</p><p class="t">Model</p><p class="d">입력을 바탕으로 응답이나 도구 호출을 생성</p></div>
     <div><p class="n">02</p><p class="t">Context</p><p class="d">무엇을 기억하고 무엇을 넘길지</p></div>
     <div><p class="n">03</p><p class="t">Tools</p><p class="d">모델이 바깥 세계에 손을 뻗는 수단</p></div>
@@ -350,7 +350,7 @@
     <li>모델에 전달할 작업 지시, 진행 상태, 최근 도구 관찰을 고릅니다.</li>
     <li>기록이 길어지면 필요한 정보를 남기고 오래된 기록을 줄입니다.</li>
   </ul>
-  <p class="repo"><b>이 레포에서</b>별도 코드 추출 실험에서 관찰 4턴을 고정해 입력 토큰 2,575 → 919, 정답 유지</p>
+  <p class="repo"><b>이 레포에서</b>도서 선택에 필요한 ID와 정가를 다음 호출에 전달합니다.</p>
   <span class="page">8</span>
 </section>
 
@@ -421,37 +421,33 @@
   <ul>
     <li>앞에서 보여준 <code>127.0.0.1:4173/books</code>를 Playwright가 읽습니다.</li>
     <li>모델은 목록을 읽고 ID를 제출합니다. 하네스가 가격과 순서를 검증합니다.</li>
-    <li>기록된 성공 실행에서 B02(30,000원), B04(25,000원)가 <code>out/books.json</code>에 저장됐습니다.</li>
   </ul>
   <span class="page">14</span>
 </section>
 
 <section class="slide content">
-  <p class="eyebrow">부록 · 비교 방법</p>
-  <h2>모델에 무엇을 제출하게 할까</h2>
+  <p class="eyebrow">실험 3 · 프롬프트</p>
+  <h2>모델에 어떤 지시를 보낼까?</h2>
+  <p class="repo"><b>src/book-demo.ts · 33~40행</b>목록을 읽으면 도서 ID와 정가를 천 원 단위로 전달합니다.</p>
   <ul>
-    <li><b>전체 필드</b> · ID, 제목, 정가, 판매가, 상세 경로를 그대로 제출</li>
-    <li><b>ID만 제출</b> · 하네스가 검증한 ID를 관찰한 도서 정보와 결합</li>
-    <li>같은 화면·작업 지시·실행 한도에서 두 방식을 비교했습니다. 추론 모드는 양쪽 모두 껐습니다.</li>
+    <li><code>Open the local bookstore and read the list.</code></li>
+    <li><code>Pick the first two IDs priced 30 or less. Include prices equal to 30.</code></li>
+    <li>하네스가 현재 허용한 도구 이름과 JSON 응답 형식을 지시에 붙입니다.</li>
   </ul>
-  <p class="repo"><b>총 180회</b>Qwen3 0.6B·1.7B × 제출 방식 2개 × 시나리오 9개 × 반복 5회</p>
+  <div class="command"><code>sed -n '33,40p' src/book-demo.ts</code><button type="button" data-copy aria-label="프롬프트 확인 명령 복사">복사</button></div>
   <span class="page">15</span>
 </section>
 
 <section class="slide content">
-  <p class="eyebrow">부록 · 비교 결과</p>
-  <h2>ID 제출이 빨랐습니다</h2>
-  <table style="border-collapse:collapse;text-align:left;font-size:30px;width:100%;line-height:1.65">
-    <thead><tr><th scope="col">모델</th><th scope="col">수집 성공 · 전체 필드 / ID</th><th scope="col">평균 시간 · 전체 필드 / ID</th></tr></thead>
-    <tbody>
-      <tr><th scope="row">Qwen3 0.6B</th><td>5/30 · 0/30</td><td>16.5초 · 7.3초</td></tr>
-      <tr><th scope="row">Qwen3 1.7B</th><td>5/30 · 5/30</td><td>38.5초 · 14.0초</td></tr>
-    </tbody>
-  </table>
+  <p class="eyebrow">실험 4 · 결과 확인</p>
+  <h2>결과는 어디에 저장될까?</h2>
+  <div class="command"><code>cat out/books.json</code><button type="button" data-copy aria-label="저장 결과 확인 명령 복사">복사</button></div>
   <ul>
-    <li>성공은 모두 첫 책 한 권 미션에서 나왔습니다.</li>
-    <li>정가 조건은 두 방식 모두 어려웠고, 오답 저장은 <b>0/180회</b>였습니다.</li>
+    <li>모델이 제출한 ID를 <code>src/verify.ts</code>에서 화면의 도서 정보와 대조합니다.</li>
+    <li>기대 결과는 <b>B02 · 30,000원</b>과 <b>B04 · 25,000원</b>입니다.</li>
+    <li>검증을 통과하면 제목, 정가, 판매가, 상세 경로까지 함께 저장합니다.</li>
   </ul>
+  <p class="repo"><b>실행 실패 시</b>기존 파일이 남을 수 있으니 터미널에서 이번 실행의 성공 여부를 먼저 확인합니다.</p>
   <span class="page">16</span>
 </section>
 
@@ -497,9 +493,28 @@
     const s = Math.min(innerWidth / 1280, innerHeight / 720);
     slides.forEach(el => el.style.transform = `scale(${s})`);
   }
+  let items = [];
+  let visible = 0;
+
+  function reveal(count) {
+    visible = count;
+    items.forEach((item, index) => {
+      item.style.visibility = index < count ? 'visible' : 'hidden';
+    });
+  }
+
+  function move(direction) {
+    const count = visible + direction;
+    if (count >= 0 && count <= items.length) reveal(count);
+    else show(i + direction);
+  }
+
   function show(n) {
+    const backwards = n < i;
     i = Math.max(0, Math.min(slides.length - 1, n));
     slides.forEach((el, k) => el.classList.toggle('active', k === i));
+    items = slides[i].querySelectorAll('[data-reveal] > *');
+    reveal(backwards ? items.length : 0);
     history.replaceState(null, '', '#' + (i + 1));
   }
 
@@ -541,15 +556,15 @@
   addEventListener('keydown', e => {
     if (e.target instanceof HTMLButtonElement && e.target.matches('[data-copy]') &&
       [' ', 'Enter'].includes(e.key)) return;
-    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) show(i + 1);
-    if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) show(i - 1);
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) move(1);
+    if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) move(-1);
     if (e.key === 'Home') show(0);
     if (e.key === 'End') show(slides.length - 1);
     if (e.key === 'f') document.documentElement.requestFullscreen?.();
   });
   document.querySelectorAll('.nav button').forEach(b => {
     b.addEventListener('mousedown', e => e.preventDefault()); // 포커스를 받지 않아 방향키·스페이스와 겹치지 않음
-    b.addEventListener('click', () => show(i + Number(b.dataset.step)));
+    b.addEventListener('click', () => move(Number(b.dataset.step)));
   });
   addEventListener('resize', fit);
   fit();
