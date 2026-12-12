@@ -48,9 +48,14 @@
           };
         in
         {
-          default = pkgs.mkShell {
-            packages = [ pkgs.just codex ];
-          };
+          default = pkgs.mkShell ({
+            packages = [ pkgs.just codex pkgs.nodejs_24 pkgs.pnpm ]
+              ++ (if pkgs.stdenv.hostPlatform.isLinux
+                then [ pkgs.chromium pkgs.ollama-cpu ]
+                else [ pkgs.ollama ]);
+          } // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+            PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH = "${pkgs.chromium}/bin/chromium";
+          });
         });
     };
 }

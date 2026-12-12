@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>평가 샘플</title>
+<main aria-busy="true">상품 로딩 중</main>
+<template><main data-testid="deal-list">
+  <article data-deal>
+    <h2 data-name>지연 상품</h2>
+    <p data-yield>연 8.0%</p>
+    <a data-detail href="https://example.test/deals/late">상세 보기</a>
+  </article>
+</main></template>
+<script>
+  setTimeout(() => document.querySelector("main").replaceWith(document.querySelector("template").content), 750);
+</script>
+</html>

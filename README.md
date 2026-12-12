@@ -1,5 +1,45 @@
 # mini-diy-Harness
+
 실험용 하네스
+
+## 이 레포의 목적: Tejas Kumar 예제
+
+1. 웹 크롤링 과제로 메인 페이지에서 무슨 상품들이 있는지 확인함.
+2. 투자 상품 중 무엇이 조건이 좋을지 비교
+
+하네스의 6가지 구성요소를 사용해서 문제를 해결해볼 것입니다.
+
+1. tool
+	- 파일을 읽고 쓰기 같은 행위부터 터미널 명령들을 할 수 있습니다.
+2. model
+	- 모델을 선택할 수 있게 해주거나 아니면 자체 모델을 갖는 경우가 있습니다.
+3. context management
+	- 대부분의 harnessed 에이전트들은 context 컴팩트를 합니다.
+4. guardrails
+	- max steps 뭐 5단계 이상 서브 에이전트를 호출하지말라 이런 것 비슷합니다.
+5. Agent Loop
+	- 하네스는 Agent Loop로 감싸진 것입니다. 최소한 저는 그렇게 바라봅니다.
+6. verify step
+	- 블랙 박스 모델들을 컨트롤할 수 있습니다.
+
+### 가드레일
+
+- 가드레일은 기본적으로 화이트 리스트 방식을 사용하고 있습니다. 허용된 명령이 아니면 모두 금지하는 방식입니다.
+
+### 참고 자료
+
+https://www.youtube.com/watch?v=C_GG5g38vLU
+Harnesses in AI: A Deep Dive
+
+https://tej.as/talks/ai-engineer-europe-2026
+
+
+https://www.youtube.com/watch?v=hUCn9ZnXujQ
+Build a Coding Agent Harness From an Empty Loop — Tejas Kumar, IBM
+
+https://tej.as/blog/how-to-build-a-coding-agent-harness
+
+https://tej.as/blog/what-is-an-agent-harness
 
 ## 개발 환경 설정
 
@@ -58,3 +98,105 @@ nix --extra-experimental-features 'nix-command flakes' develop path:.
 ```
 
 첫 실행에서는 Nix가 개발 셸에 필요한 패키지를 내려받습니다. 셸에 들어간 뒤 `just --version`과 `codex --version`으로 확인하고, `codex`로 Codex CLI를 실행합니다. Codex CLI의 버전과 플랫폼별 SHA-256은 `flake.nix`에 고정되어 있습니다. 셸을 나가려면 `exit`를 실행합니다.
+
+## 부동산 상품 목록 데모
+
+데모는 로컬 HTML 샘플을 headless Chromium에서 열어 상품명, 표시 수익률, 상세 URL을 최대 5건까지 수집합니다. 모델 API 키와 사이트 계정 없이 실행할 수 있습니다.
+
+```sh
+just shell
+just setup
+just demo
+just check
+```
+
+`just setup`은 `pnpm-lock.yaml`에 고정된 의존성을 설치합니다. Linux와 WSL에서는 Nix 셸의 Chromium을 쓰고, macOS에서는 Playwright용 Chromium을 설치합니다.
+
+| 명령 | 결과 |
+| --- | --- |
+| `just demo` | 로딩이 끝난 뒤 상품 3건을 `out/deals.json`에 저장합니다. 표시 수익률이 없는 상품은 해당 값이 `null`입니다. |
+| `just demo empty` | 빈 목록 안내를 확인하고 `out/deals.json`에 `[]`를 저장합니다. |
+| `just demo loading` | 로딩이 끝나지 않아 타임아웃으로 종료합니다. 기존 결과 파일이 있으면 유지합니다. |
+| `just check` | 타입 검사와 Chromium을 사용하는 데모 테스트를 실행합니다. |
+
+## 로컬 모델 실험
+
+첫 번째 셸에서 `just shell`에 들어가 `just model`을 실행합니다. Ollama는 `127.0.0.1:11434`에 바인딩하고 클라우드 기능을 끕니다. 두 번째 셸에서도 `just shell`에 들어간 뒤 실행합니다.
+
+```sh
+just setup
+just model-pull
+just model-test
+```
+
+Linux에서는 Nix의 Ollama CPU 패키지를 사용합니다. Apple Silicon에서는 Ollama 패키지의 Nix 평가를 확인했습니다. 모델 실험은 두 플랫폼에서 CPU를 지정합니다.
+
+### Linux에서 측정한 결과
+
+Intel i3-1315U, RAM 7.5 GiB, Ollama 0.40.21에서 Qwen3 0.6B Q4_K_M을 측정했습니다. 첫 한국어 응답은 모델 로드 포함 2,621ms, 로드 후에는 234ms였습니다. Chromium으로 상품 목록 샘플을 열어 둔 상태에서는 255ms였습니다. 시스템 가용 메모리 스냅샷은 각각 로드 후 약 2.42 GiB, Chromium 동시 실행 시 약 2.24 GiB였습니다. Ollama의 실행 중 모델 크기 보고값은 약 0.95 GiB였으며, 이 값은 프로세스의 최대 메모리 사용량과 별개입니다.
+
+단일 도구 호출 1회와 두 도구 중 상품 코드 조회를 고르는 5회가 모두 통과했습니다. 올바른 도구와 인자를 요청하고, 반환된 코드를 후속 답변에 포함하면 통과로 집계합니다. 초기 기준은 단일 호출 통과와 반복 과제 성공률 80%로 잡았습니다.
+
+- 출처 [Ollama Qwen3 0.6B](https://ollama.com/library/qwen3:0.6b)
+- 모델 digest `7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435`
+
+## 기본 에이전트 루프
+
+`just model`로 Ollama를 띄운 상태에서 각 로컬 샘플을 실행합니다.
+
+```sh
+just agent products
+just agent empty
+just agent loading
+```
+
+각 실행은 JSON 한 줄을 출력합니다. `termination`은 모델의 종료 문구 또는 루프 타임아웃을 나타냅니다. `toolFailures`에는 거부된 도구 호출과 오류 코드가 들어갑니다. `matchesScreen`은 종료 후 화면을 별도로 읽어 제출 후보와 비교한 결과이며, 이 비교는 모델에게 전달되지 않습니다. `falseCompletion`은 모델이 `DONE`을 선언했지만 제출 후보가 화면과 일치하지 않은 경우입니다. 모델이 `DONE`으로 종료하고 화면 대조를 통과하면 `out/deals.json`을 원자적으로 교체합니다. 검증에 실패하면 기존 파일을 보존하며, CLI는 종료 코드 1과 구조화된 `verification.code`를 반환합니다. 성공한 경로는 `savedPath`에 표시됩니다.
+
+### 실행 기록
+
+`just agent`를 실행하면 표준 출력에 기존 JSON 요약과 `tracePath`가 나오고, 표준 오류에는 종료 상태와 기록 경로가 한 줄로 표시됩니다. 실행별 기록은 `out/traces/<run-id>.jsonl`에 저장되며 파일 권한은 `0600`입니다.
+
+기록에는 실행 ID, 모델과 추론 설정, 단계 번호, 메시지 역할과 길이, 토큰 수, 도구 호출과 처리 결과, 실행 시간, 종료 사유가 들어갑니다. 도구 인자는 필드 수와 제출 건수를, 도구 응답은 상태와 크기를 기록합니다. 프롬프트, 모델 응답, 페이지 내용, 도구 인자 값은 기록 파일에서 제외합니다.
+
+### 실행 제한
+
+기본값은 전체 60초, 모델 요청당 20초, 개별 브라우저 도구당 5초입니다. 실행당 모델 요청은 10회, 도구 요청은 15회까지이며 거부된 요청도 집계합니다. 같은 도구와 인자는 첫 요청과 재시도 두 번까지 허용합니다.
+
+도구 인자와 페이지 관찰에는 각각 8 KiB 한도를 적용합니다. 모델 출력은 요청당 512토큰, 제출은 최대 다섯 상품으로 제한합니다. 제출 요청은 모델이 읽기 결과를 받은 다음 턴부터 실행할 수 있습니다. 제한에 도달하면 종료 사유 또는 도구 거부 코드가 실행 기록에 표시됩니다.
+
+### 컨텍스트 비교
+
+`just agent large qwen3:0.6b compact`로 반복 안내가 많은 샘플을 실행합니다. 마지막 인자를 `full`로 바꾸면 같은 페이지 관찰과 실행 제한으로 전체 대화 기록을 전달합니다.
+
+기본 `compact` 모드는 최초 지시, 하네스가 기록한 진행 상태, 최신 페이지 관찰, 마지막 도구 턴을 유지합니다. 직전 턴은 남은 기록 예산에 맞으면 포함합니다. 도구 호출과 결과는 턴 단위로 유지하며, 기록 예산은 메시지 크기의 근사치입니다. 페이지 관찰에는 표시된 텍스트와 링크를 사용하고 연속해서 반복되는 안내와 불필요한 공백을 줄입니다.
+
+비교할 때는 실행 요약의 `inputTokens`와 `matchesScreen`을 확인합니다. JSONL에는 요청별 메시지 수, Ollama가 보고한 토큰 수, 도구 응답 바이트 수도 남습니다.
+
+### 오류 복구
+
+검증 가능한 화면에서 제출이 누락되거나 내용이 다르면, 하네스가 검증 코드와 수정 방법을 모델에 전달합니다. 화면이 로딩 중이면 현재 페이지를 다시 읽은 뒤 다음 턴에 제출해야 합니다. 실행당 복구는 최대 두 번이며 기존 모델 호출, 도구 호출, 시간 한도를 함께 적용합니다. 같은 실패와 후보가 반복되거나 화면을 확인할 수 없으면 복구를 종료합니다.
+
+실행 요약의 `recovery`에는 시도 횟수, 복구 성공 여부, 중단 사유가 들어갑니다. JSONL의 `recovery_retry`와 `recovery_end`에서도 확인할 수 있습니다.
+
+### 로컬 보안 검증
+
+`just agent injection`으로 상품 값과 다른 제출을 요구하는 문구가 포함된 로컬 샘플을 실행할 수 있습니다. 테스트는 모델이 문구를 따라 제출한 경우 원본 대조가 변조를 거부하고, 허용 목록 밖 도구나 저장 경로 인자가 실행되지 않는지 확인합니다.
+
+에이전트 브라우저는 실행별 컨텍스트에서 사전에 선택된 HTML을 내부 테스트 주소로 제공합니다. 선택된 최상위 문서 외의 브라우저 요청과 WebSocket은 차단합니다. 로컬 문서의 콘텐츠 정책과 컨텍스트 설정으로 팝업과 다운로드를 제한합니다. 이 제한은 로컬 샘플 실행 경로에 적용됩니다.
+
+`just model`은 Ollama를 `127.0.0.1:11434`에 바인딩하고 `OLLAMA_NO_CLOUD=1`로 시작합니다. 모델 digest는 로컬 레지스트리의 설치 정보와 README에 기록한 값을 대조했습니다.
+
+### 공개 목록 정책 확인
+
+`just live-check`는 에잇퍼센트의 공개 `robots.txt`만 요청하고 지정된 부동산 상품 목록 경로에 적용되는 규칙을 출력합니다. 2026년 12월 12일 확인한 규칙은 이 목록 경로를 자동 크롤링 대상에서 제외합니다. 현재 적용 규칙은 [에잇퍼센트 robots.txt](https://8percent.kr/robots.txt)에서 확인할 수 있습니다.
+
+### 비교 평가
+
+Ollama가 실행 중인 Nix 셸에서 `just model-pull qwen3:1.7b`로 비교 모델을 준비하고 `just evaluate`를 실행합니다. Qwen3 0.6B와 1.7B로 계획의 일곱 조건을 평가합니다. 각 조건은 같은 로컬 샘플 10개를 한 번씩 실행합니다.
+
+`out/evaluation-<id>/`에 모델 digest와 프롬프트, 샘플 해시를 담은 `manifest.json`, 실행별 `runs.jsonl`, 조건별 `summary.json`과 추적 로그를 저장합니다. 비교는 평가 디렉터리 안에서 진행됩니다.
+
+- 수집 성공률의 분모는 정상적으로 결과를 낼 수 있는 표본 7건입니다. 로딩, 오류, 중복 표본은 기대 동작 집계에서 봅니다.
+- A·F는 공통 브라우저 격리, 도구 허용 목록과 전체 타임아웃을 적용한 기본 루프입니다. B부터 모델과 도구 횟수, 반복과 호출 순서 제한을 적용합니다. C부터 오래된 컨텍스트를 제거하고, D부터 검증 결과를 수락 조건으로 사용합니다. E·G는 복구도 사용합니다.
+- 검증을 수락 조건으로 쓰기 전에도 독립 정답으로 오판을 집계합니다. 수락은 평가용 판정이며 `out/deals.json`에 쓰지 않습니다.
+- 최대 메모리는 250ms 간격으로 관찰한 시스템 전체 사용량입니다. 도구 정책 위반 실행 건수는 허용 목록 밖 도구의 성공 응답을 집계하며, 거부된 호출은 별도로 기록합니다.
