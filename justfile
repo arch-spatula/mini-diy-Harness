@@ -28,3 +28,18 @@ live-check:
 
 evaluate:
     node src/evaluate.ts
+
+bookstore path="/books":
+    node src/bookstore-cli.ts {{quote(path)}}
+
+book-agent name="qwen3:0.6b" scenario="price" target="managed":
+    node src/book-agent-cli.ts {{quote(name)}} {{quote(scenario)}} {{quote(target)}}
+
+book-evaluate trials="5":
+    node src/book-evaluate.ts {{quote(trials)}}
+
+bookstore-serve scenario="price":
+    node src/bookstore-serve.ts {{quote(scenario)}}
+
+book-demo:
+    node src/book-demo.ts

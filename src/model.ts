@@ -19,8 +19,9 @@ export type ObjectSchema = {
 
 export type ArgumentSchema =
   | ObjectSchema
-  | { type: "string" | ["string", "null"] }
-  | { type: "array"; items: ObjectSchema; maxItems: number };
+  | { type: "string" | ["string", "null"]; enum?: string[] }
+  | { type: "integer" }
+  | { type: "array"; items: ArgumentSchema; maxItems: number };
 
 export type Tool = {
   type: "function";
@@ -53,11 +54,11 @@ export async function ollama<T>(path: `/api/${string}`, body?: object, signal = 
 export const modelOptions = { temperature: 0, num_ctx: 4096, num_gpu: 0 };
 
 export async function chat(model: string, messages: Message[], tools?: Tool[],
-  { signal, maxOutputTokens = 128 }: { signal?: AbortSignal; maxOutputTokens?: number } = {},
+  { signal, maxOutputTokens = 128, format, think = false }: { signal?: AbortSignal; maxOutputTokens?: number; format?: object; think?: boolean } = {},
 ) {
   const started = performance.now();
   const response = await ollama<ChatResponse>("/api/chat", {
-    model, messages, tools, stream: false, think: false,
+    model, messages, tools, format, stream: false, think,
     options: { ...modelOptions, num_predict: maxOutputTokens },
   }, signal);
   const { message } = response;

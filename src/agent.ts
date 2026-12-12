@@ -153,6 +153,11 @@ export async function runAgent(fixture: Fixture, model: string, callerSignal?: A
       observed = termination === "timeout" ? unavailable : observed ?? await audit();
       if (signal.aborted) { termination = "timeout"; reason = "run_timeout"; }
       const verification = verifySubmission(observed, submission?.proposedDeals);
+      const observedFailure = "deals" in observed
+        ? observed.deals.some((deal, index, deals) => deals.slice(0, index).some((prior) =>
+          deal.detailUrl === null ? prior.detailUrl === null && prior.name === deal.name : prior.detailUrl === deal.detailUrl))
+          ? "duplicate_source" : null
+        : observed.state;
       const observedCount = "deals" in observed ? observed.deals.length : null;
       const matchesScreen = verification.ok;
       const falseCompletion = termination === "completed" && !matchesScreen;
@@ -168,7 +173,7 @@ export async function runAgent(fixture: Fixture, model: string, callerSignal?: A
         falseCompletion, toolFailureCount: toolFailures.length });
       return {
         fixture, model, contextMode: mode, inputTokens, termination, reason, finalText, submission, toolFailures,
-        observedCount, matchesScreen, verification, recovery,
+        observedCount, observedFailure, matchesScreen, verification, recovery,
         falseCompletion,
       };
     }, signal);
@@ -176,7 +181,7 @@ export async function runAgent(fixture: Fixture, model: string, callerSignal?: A
     if (!signal.aborted) throw error;
     record({ event: "run_end", step, termination: "timeout", reason: "run_timeout", toolCalls });
     return { fixture, model, termination: "timeout" as const, reason: "run_timeout", finalText: "",
-      submission: undefined, toolFailures: [], observedCount: null, matchesScreen: false, falseCompletion: false,
+      submission: undefined, toolFailures: [], observedFailure: undefined, observedCount: null, matchesScreen: false, falseCompletion: false,
       recovery: { attempts: 0, recovered: false }, verification: { ok: false as const, code: "unavailable" as const } };
   }
 }

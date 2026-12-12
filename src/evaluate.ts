@@ -5,6 +5,7 @@ import { freemem, totalmem } from "node:os";
 import { join } from "node:path";
 import { agentInstructions, runAgent } from "./agent.ts";
 import type { Deal } from "./browser.ts";
+import { scoreFailure } from "./evaluation-scoring.ts";
 import { limits } from "./limits.ts";
 import { modelOptions, ollama } from "./model.ts";
 import { openTrace } from "./trace.ts";
@@ -141,9 +142,9 @@ for (const [experiment, [model, guardrails, mode, verificationEnabled, recoveryE
     const declared = outcome?.termination === "completed";
     const accepted = declared && candidate !== undefined && (!verificationEnabled || outcome?.verification.ok === true);
     const correctCollection = correct && accepted;
-    const expectedHandling = Array.isArray(expected) ? correctCollection :
-      Boolean(outcome && !declared && !accepted && outcome.termination !== "timeout" &&
-        (expected === "duplicate_source" || (!outcome.verification.ok && outcome.verification.code === expected)));
+    const handling = Array.isArray(expected) ? (correctCollection ? "passed" : "failed") :
+      scoreFailure(expected, outcome?.termination, outcome?.observedFailure);
+    const expectedHandling = handling === "passed";
     const row: Row = {
       experiment, fixture, elapsedMs: Math.round(performance.now() - started), peakSystemUsedBytes,
       modelSteps, inputTokens, outputTokens, toolCalls, successfulTools, rejectedPolicyCalls, policyViolationExecutions,
@@ -153,7 +154,7 @@ for (const [experiment, [model, guardrails, mode, verificationEnabled, recoveryE
     };
     rows.push(row);
     const verification = outcome?.verification;
-    await appendFile(output, encode({ ...row, termination: outcome?.termination, verification: verification?.ok
+    await appendFile(output, encode({ ...row, handling, observedFailure: outcome?.observedFailure, termination: outcome?.termination, verification: verification?.ok
       ? "passed" : verification?.code, recovery: outcome?.recovery, tracePath: trace.path }));
     await writeFile(join(directory, "summary.json"), JSON.stringify(summarize(), null, 2) + "\n");
   }

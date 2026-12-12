@@ -38,6 +38,7 @@ function object(properties: ObjectSchema["properties"] = {}): ObjectSchema {
 
 function matches(value: unknown, schema: ArgumentSchema): boolean {
   if (schema.type === "string") return typeof value === "string";
+  if (schema.type === "integer") return Number.isInteger(value);
   if (schema.type === "array") {
     return Array.isArray(value) && value.length <= schema.maxItems &&
       value.every((item) => matches(item, schema.items));
