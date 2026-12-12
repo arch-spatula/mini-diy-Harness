@@ -333,22 +333,23 @@
 
 <section class="slide content">
   <p class="eyebrow">01 · Model</p>
-  <h2>언어 모델은 무엇을 하는가</h2>
+  <h2>모델은 뇌의 일부</h2>
   <ul>
     <li>생성형 언어 모델은 학습한 패턴과 지금 받은 입력을 바탕으로 <b>다음 토큰의 확률</b>을 계산합니다.</li>
     <li>토큰을 하나씩 이어 답변을 생성하거나, 도구 이름과 인자를 출력합니다.</li>
     <li>도구 호출을 받아 브라우저를 여는 등의 실제 동작은 하네스가 수행합니다.</li>
   </ul>
-  <p class="repo"><b>실습에서</b>Qwen3는 모델이고, Ollama는 모델을 실행하고 로컬 API를 제공합니다.</p>
+  <p class="repo"><b>데모에서</b>Qwen3는 모델이고, Ollama는 모델을 실행하고 로컬 API를 제공합니다.</p>
   <span class="page">7</span>
 </section>
 
 <section class="slide content">
   <p class="eyebrow">02 · Context Management</p>
-  <h2>다음 호출에 무엇을 넘길까</h2>
+  <h2>이전 대화를 어떻게 기억할까?</h2>
   <ul>
-    <li>모델에 전달할 작업 지시, 진행 상태, 최근 도구 관찰을 고릅니다.</li>
-    <li>기록이 길어지면 필요한 정보를 남기고 오래된 기록을 줄입니다.</li>
+    <li>시스템 프롬프트와 프로젝트 지침을 컨텍스트에 담습니다.</li>
+    <li>Claude Code는 <code>CLAUDE.md</code>, Codex는 <code>AGENTS.md</code>에서 지침을 읽습니다.</li>
+    <li>이전 질문과 답변, 도구 실행 결과 중 다음 호출에 필요한 내용을 전달합니다.</li>
   </ul>
   <p class="repo"><b>이 레포에서</b>도서 선택에 필요한 ID와 정가를 다음 호출에 전달합니다.</p>
   <span class="page">8</span>
@@ -360,7 +361,7 @@
   <ul>
     <li>예전 ChatGPT는 검색을 못 해서 최신 지식에 접근하지 못했습니다</li>
     <li>지금은 직접 검색하고 결과를 요약해 프롬프트로 가져옵니다</li>
-    <li>HTTP 요청, 파일 읽기·쓰기, 터미널 명령 같은 도구들</li>
+    <li>HTTP 요청이나 파일 읽기·쓰기 도구를 MCP나 CLI로 연결할 수 있습니다.</li>
   </ul>
   <p class="repo"><b>이 레포에서</b><code>open_page</code> → <code>read_page</code> → <code>submit_books({ ids })</code> 세 개뿐</p>
   <span class="page">9</span>
@@ -371,7 +372,7 @@
   <h2>목표를 향한 반복</h2>
   <ul>
     <li>하나의 목표를 정해 두고, 달성할 때까지 에이전트에게 반복 작업을 시킵니다</li>
-    <li>모든 에이전트 커뮤니케이션은 결국 루프입니다</li>
+    <li>예를 들어 대화를 이어 가거나, 정해진 예산 안에서 책을 골라 구매할 수 있습니다.</li>
   </ul>
   <p class="repo"><b>이 레포에서</b>모델 호출 → 도구 실행 → 관찰을 메시지에 추가 → 다시 모델 호출 (최대 10단계)</p>
   <span class="page">10</span>
@@ -381,10 +382,10 @@
   <p class="eyebrow">05 · Guardrails</p>
   <h2>무엇을 어디까지 허용할까</h2>
   <ul>
-    <li>허용할 도구와 호출 순서를 하네스가 정합니다.</li>
-    <li>호출 횟수나 실행 시간 한도에 도달하면 종료합니다.</li>
+    <li><b>블랙리스트</b> · 파일 쓰기나 CLI 실행 전에 훅으로 금지된 동작을 차단합니다.</li>
+    <li><b>화이트리스트</b> · 하네스가 현재 단계에서 허용한 도구만 실행합니다.</li>
   </ul>
-  <p class="repo"><b>도서 데모</b>모델 호출 최대 10회 · 전체 60초 · 목록을 읽은 뒤 제출 허용</p>
+  <p class="repo"><b>도서 데모</b>모델 호출 최대 10회 · 전체 60초<br><code>open_page</code> → <code>read_page</code> → <code>submit_books</code></p>
   <span class="page">11</span>
 </section>
 
@@ -392,8 +393,8 @@
   <p class="eyebrow">06 · Verification Steps</p>
   <h2>제출한 책이 조건에 맞는가</h2>
   <ul>
-    <li>제출한 ID가 화면에 있었는지, 정가·개수·순서가 맞는지 확인합니다.</li>
-    <li>B01의 정가는 33,000원입니다. 정가 3만 원 이하 미션에 제출하면 거부합니다.</li>
+    <li>제출한 ID가 화면에 있었는지, 중복은 없는지, 정가·개수·순서가 맞는지 확인합니다.</li>
+    <li>B01의 판매가는 29,700원, 정가는 33,000원입니다. 정가 3만 원 이하 미션에 제출하면 거부합니다.</li>
   </ul>
   <p class="repo"><b>도서 데모</b>검증을 통과한 결과만 저장하고, 실패하면 기존 파일을 보존합니다.</p>
   <span class="page">12</span>
