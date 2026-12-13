@@ -240,6 +240,9 @@
     font-size: 18px;
     cursor: pointer;
   }
+  .talk { flex: 1; color: inherit; font-size: 21px; font-weight: 600; text-decoration: none; }
+  .talk img { display: block; margin-bottom: 10px; border-radius: 8px; }
+  .talk:hover { color: var(--accent); }
 </style>
 </head>
 <body>
@@ -308,11 +311,16 @@
 <section class="slide content">
   <p class="eyebrow">하네스를 만드는 강의</p>
   <h2>테야스 쿠마르 (Tejas Kumar)의 강연 두 개</h2>
-  <ul>
-    <li>Build a Coding Agent Harness From an Empty Loop</li>
-    <li>Harnesses in AI: A Deep Dive</li>
-    <li>핵심은 “하네스는 <b>무엇으로 구성되는가</b>”입니다. 이 기준을 적용하면 하네스의 정의가 깔끔해집니다</li>
-  </ul>
+  <div style="display:flex;gap:44px">
+    <a class="talk" href="https://www.youtube.com/watch?v=hUCn9ZnXujQ" target="_blank" rel="noopener">
+      <img src="hUCn9ZnXujQ.jpg" alt="" width="320" height="180">
+      Build a Coding Agent Harness From an Empty Loop
+    </a>
+    <a class="talk" href="https://www.youtube.com/watch?v=C_GG5g38vLU" target="_blank" rel="noopener">
+      <img src="C_GG5g38vLU.jpg" alt="" width="320" height="180">
+      Harnesses in AI: A Deep Dive
+    </a>
+  </div>
   <p class="repo"><b>이 레포에서</b>로컬 서점 5권 중 “목록 순서대로 정가 3만 원 이하인 책을 최대 2권” 고르기</p>
   <span class="page">5</span>
 </section>
@@ -339,7 +347,9 @@
     <li>토큰을 하나씩 이어 답변을 생성하거나, 도구 이름과 인자를 출력합니다.</li>
     <li>도구 호출을 받아 브라우저를 여는 등의 실제 동작은 하네스가 수행합니다.</li>
   </ul>
-  <p class="repo"><b>데모에서</b>Qwen3는 모델이고, Ollama는 모델을 실행하고 로컬 API를 제공합니다.</p>
+  <!-- @model 시작 -->
+  <p class="repo"><b>@model</b><code>src/model.ts</code> · Qwen3는 모델이고, Ollama는 모델을 실행하고 로컬 API를 제공합니다.</p>
+  <!-- @model 끝 -->
   <span class="page">7</span>
 </section>
 
@@ -350,8 +360,12 @@
     <li>시스템 프롬프트와 프로젝트 지침을 컨텍스트에 담습니다.</li>
     <li>Claude Code는 <code>CLAUDE.md</code>, Codex는 <code>AGENTS.md</code>에서 지침을 읽습니다.</li>
     <li>이전 질문과 답변, 도구 실행 결과 중 다음 호출에 필요한 내용을 전달합니다.</li>
+    <li>컨텍스트 엔지니어링은 모델이 판단하는 순간에 어떤 정보를 갖게 할지 설계하는 일입니다.</li>
+    <li>이 데모에서는 하네스가 단계마다 필요한 정보를 골라 프롬프트를 새로 만듭니다.</li>
   </ul>
-  <p class="repo"><b>이 레포에서</b>도서 선택에 필요한 ID와 정가를 다음 호출에 전달합니다.</p>
+  <!-- @context 시작 -->
+  <p class="repo"><b>@context</b><code>src/book-demo.ts</code> · 서점을 열고 목록을 읽을 때는 각 단계에서 쓸 도구를 알려 줍니다.<br>책을 고를 때는 ID와 정가, 선택 조건을 전달하고, 재시도할 때는 직전 거부 사유도 붙입니다.</p>
+  <!-- @context 끝 -->
   <span class="page">8</span>
 </section>
 
@@ -363,7 +377,9 @@
     <li>지금은 직접 검색하고 결과를 요약해 프롬프트로 가져옵니다</li>
     <li>HTTP 요청이나 파일 읽기·쓰기 도구를 MCP나 CLI로 연결할 수 있습니다.</li>
   </ul>
-  <p class="repo"><b>이 레포에서</b><code>open_page</code> → <code>read_page</code> → <code>submit_books({ ids })</code> 세 개뿐</p>
+  <!-- @tools 시작 -->
+  <p class="repo"><b>@tools</b><code>src/book-demo.ts</code> · <code>open_page</code> → <code>read_page</code> → <code>submit_books({ ids })</code> 세 개뿐</p>
+  <!-- @tools 끝 -->
   <span class="page">9</span>
 </section>
 
@@ -374,7 +390,9 @@
     <li>하나의 목표를 정해 두고, 달성할 때까지 에이전트에게 반복 작업을 시킵니다</li>
     <li>예를 들어 대화를 이어 가거나, 정해진 예산 안에서 책을 골라 구매할 수 있습니다.</li>
   </ul>
-  <p class="repo"><b>이 레포에서</b>모델 호출 → 도구 실행 → 관찰을 메시지에 추가 → 다시 모델 호출 (최대 10단계)</p>
+  <!-- @agent-loop 시작 -->
+  <p class="repo"><b>@agent-loop</b><code>src/book-demo.ts</code> · 모델 호출 → 도구 실행 → 관찰을 메시지에 추가 → 다시 모델 호출 (최대 10단계)</p>
+  <!-- @agent-loop 끝 -->
   <span class="page">10</span>
 </section>
 
@@ -385,7 +403,9 @@
     <li><b>블랙리스트</b> · 파일 쓰기나 CLI 실행 전에 훅으로 금지된 동작을 차단합니다.</li>
     <li><b>화이트리스트</b> · 하네스가 현재 단계에서 허용한 도구만 실행합니다.</li>
   </ul>
-  <p class="repo"><b>도서 데모</b>모델 호출 최대 10회 · 전체 60초<br><code>open_page</code> → <code>read_page</code> → <code>submit_books</code></p>
+  <!-- @guardrails 시작 -->
+  <p class="repo"><b>@guardrails</b><code>src/book-demo.ts</code> · 모델 호출 최대 10회 · 전체 60초<br><code>open_page</code> → <code>read_page</code> → <code>submit_books</code></p>
+  <!-- @guardrails 끝 -->
   <span class="page">11</span>
 </section>
 
@@ -396,7 +416,9 @@
     <li>제출한 ID가 화면에 있었는지, 중복은 없는지, 정가·개수·순서가 맞는지 확인합니다.</li>
     <li>B01의 판매가는 29,700원, 정가는 33,000원입니다. 정가 3만 원 이하 미션에 제출하면 거부합니다.</li>
   </ul>
-  <p class="repo"><b>도서 데모</b>검증을 통과한 결과만 저장하고, 실패하면 기존 파일을 보존합니다.</p>
+  <!-- @verification 시작 -->
+  <p class="repo"><b>@verification</b><code>src/verify.ts</code> · 검증을 통과한 결과만 저장하고, 실패하면 기존 파일을 보존합니다.</p>
+  <!-- @verification 끝 -->
   <span class="page">12</span>
 </section>
 
@@ -415,27 +437,27 @@
 
 <section class="slide content">
   <p class="eyebrow">실험 2 · 라이브 데모</p>
-  <h2>도구 호출부터 저장까지</h2>
-  <div class="command"><code>just book-demo</code><button type="button" data-copy aria-label="도서 데모 명령 복사">복사</button></div>
-  <p class="repo">Ollama가 꺼져 있으면 별도 터미널에서 시작</p>
-  <div class="command"><code>just model</code><button type="button" data-copy aria-label="Ollama 실행 명령 복사">복사</button></div>
+  <h2>Qwen3 0.6B를 로컬 CPU에서 실행합니다</h2>
   <ul>
-    <li>앞에서 보여준 <code>127.0.0.1:4173/books</code>를 Playwright가 읽습니다.</li>
-    <li>모델은 목록을 읽고 ID를 제출합니다. 하네스가 가격과 순서를 검증합니다.</li>
+    <li><b>하네스</b> · Node.js에서 TypeScript로 작성한 실행 루프를 돌립니다.</li>
+    <li><b>모델</b> · Ollama가 Qwen3 0.6B를 실행합니다. 외부 LLM API는 사용하지 않습니다.</li>
+    <li><b>브라우저</b> · 하네스가 MCP 없이 Playwright로 Chromium을 직접 제어합니다.</li>
   </ul>
+  <div class="command"><code>just model</code><span style="font-size:20px">Ollama 시작 · 별도 터미널</span><button type="button" data-copy aria-label="Ollama 실행 명령 복사">복사</button></div>
+  <div class="command"><code>just book-demo</code><span style="font-size:20px">서점 읽기 → 도서 선택 → 검증 및 저장</span><button type="button" data-copy aria-label="도서 데모 명령 복사">복사</button></div>
   <span class="page">14</span>
 </section>
 
 <section class="slide content">
   <p class="eyebrow">실험 3 · 프롬프트</p>
   <h2>모델에 어떤 지시를 보낼까?</h2>
-  <p class="repo"><b>src/book-demo.ts · 33~40행</b>목록을 읽으면 도서 ID와 정가를 천 원 단위로 전달합니다.</p>
+  <p class="repo"><b>src/book-demo.ts · buildPrompt()</b>목록을 읽으면 도서 ID와 정가를 천 원 단위로 전달합니다.</p>
   <ul>
     <li><code>Open the local bookstore and read the list.</code></li>
     <li><code>Pick the first two IDs priced 30 or less. Include prices equal to 30.</code></li>
     <li>하네스가 현재 허용한 도구 이름과 JSON 응답 형식을 지시에 붙입니다.</li>
   </ul>
-  <div class="command"><code>sed -n '33,40p' src/book-demo.ts</code><button type="button" data-copy aria-label="프롬프트 확인 명령 복사">복사</button></div>
+  <div class="command"><code>sed -n '/@context 시작/,/@context 끝/p' src/book-demo.ts</code><button type="button" data-copy aria-label="프롬프트 확인 명령 복사">복사</button></div>
   <span class="page">15</span>
 </section>
 
@@ -530,7 +552,7 @@
   document.querySelectorAll('[data-copy]').forEach(button => {
     let reset;
     button.addEventListener('click', async () => {
-      const command = button.previousElementSibling.textContent;
+      const command = button.closest(".command").querySelector("code").textContent;
       let copied = false;
       try {
         await navigator.clipboard.writeText(command);

@@ -35,10 +35,12 @@ export async function chat(model: string, messages: Message[],
   { signal, maxOutputTokens = 128, format, think = false }: { signal?: AbortSignal; maxOutputTokens?: number; format?: object; think?: boolean } = {},
 ) {
   const started = performance.now();
+  // @model 시작
   const response = await ollama<ChatResponse>("/api/chat", {
     model, messages, format, stream: false, think,
     options: { ...modelOptions, num_predict: maxOutputTokens },
   }, signal);
+  // @model 끝
   const { message } = response;
   if (message?.role !== "assistant" || typeof message.content !== "string" ||
     (message.tool_calls !== undefined && !Array.isArray(message.tool_calls))) {

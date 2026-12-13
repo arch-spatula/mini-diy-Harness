@@ -1,5 +1,6 @@
 import type { ObservedBook } from "./bookstore.ts";
 
+// @verification 시작
 export function verifyBooks(books: ObservedBook[], ids: unknown) {
   if (!Array.isArray(ids) || ids.some((id) => typeof id !== "string")) return { error: "invalid_ids" } as const;
   if (ids.length > 2) return { error: "too_many_books" } as const;
@@ -13,3 +14,4 @@ export function verifyBooks(books: ObservedBook[], ids: unknown) {
   if (expected.some((book, index) => book.id !== chosen[index]?.id)) return { error: "wrong_selection_or_order" } as const;
   return { books: chosen } as const;
 }
+// @verification 끝
